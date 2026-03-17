@@ -1,0 +1,46 @@
+name: Auto-release resume PDF
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.pdf'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get latest tag
+        id: tag
+        run: |
+          latest=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          if [ -z "$latest" ]; then
+            echo "next=v1.0" >> $GITHUB_OUTPUT
+          else
+            major=${latest%%.*}
+            minor=${latest##*.}
+            next_minor=$((minor + 1))
+            echo "next=${major}.${next_minor}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Find PDF
+        id: pdf
+        run: |
+          pdf=$(find . -maxdepth 1 -name '*.pdf' | head -1)
+          echo "file=$pdf" >> $GITHUB_OUTPUT
+          echo "name=$(basename $pdf)" >> $GITHUB_OUTPUT
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.next }}
+          name: Resume ${{ steps.tag.outputs.next }}
+          files: ${{ steps.pdf.outputs.file }}
+          make_latest: true
