@@ -17,17 +17,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Get latest tag
+      - name: Get latest tag and bump version
         id: tag
         run: |
           latest=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          msg=$(git log -1 --pretty=%B)
           if [ -z "$latest" ]; then
             echo "next=v1.0" >> $GITHUB_OUTPUT
           else
             major=${latest%%.*}
+            major_num=${major#v}
             minor=${latest##*.}
-            next_minor=$((minor + 1))
-            echo "next=${major}.${next_minor}" >> $GITHUB_OUTPUT
+            if echo "$msg" | grep -q '\[major\]'; then
+              next_major=$((major_num + 1))
+              echo "next=v${next_major}.0" >> $GITHUB_OUTPUT
+            else
+              next_minor=$((minor + 1))
+              echo "next=${major}.${next_minor}" >> $GITHUB_OUTPUT
+            fi
           fi
 
       - name: Find PDF
