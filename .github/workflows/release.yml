@@ -50,4 +50,5 @@ jobs:
           tag_name: ${{ steps.tag.outputs.next }}
           name: Resume ${{ steps.tag.outputs.next }}
           files: ${{ steps.pdf.outputs.file }}
+          target_commitish: ${{ github.sha }}
           make_latest: true
